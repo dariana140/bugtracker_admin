@@ -2,11 +2,26 @@
 # Запуск:  python seed.py
 import random
 
+from sqlalchemy.engine import make_url
+
 from app import create_app
 from blueprints.admin import db
 from blueprints.admin.models import Category, Issue, Project, User
 
 app = create_app()
+
+# Для MySQL/MariaDB сначала создаём саму базу данных, если её ещё нет.
+url = make_url(app.config["SQLALCHEMY_DATABASE_URI"])
+if url.get_backend_name() in ("mysql", "mariadb") and url.database:
+    import pymysql
+    conn = pymysql.connect(host=url.host or "127.0.0.1", port=url.port or 3306,
+                           user=url.username, password=url.password or "",
+                           autocommit=True)
+    with conn.cursor() as cur:
+        cur.execute(f"CREATE DATABASE IF NOT EXISTS `{url.database}` "
+                    "DEFAULT CHARACTER SET utf8mb4")
+    conn.close()
+    print("База данных", url.database, "готова.")
 
 with app.app_context():
     db.create_all()

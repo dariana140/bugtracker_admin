@@ -2,6 +2,8 @@
 chcp 65001 >nul
 set PYTHONIOENCODING=utf-8
 cd /d "%~dp0"
+set SITELOG=%~dp0site_log.txt
+echo Журнал сайта> "%SITELOG%"
 echo Запуск трекера ошибок. Первый запуск может занять до 10 минут. Не закрывайте это окно.
 
 rem ---------- 1. Python ----------
@@ -20,13 +22,13 @@ exit /b 1
 rem ---------- 2. Окружение и библиотеки ----------
 if exist .venv\Scripts\python.exe goto have_venv
 echo Создаю окружение...
-%PY% -m venv .venv
+%PY% -m venv .venv >> "%SITELOG%" 2>&1
 if errorlevel 1 goto fail
 :have_venv
 set VPY=.venv\Scripts\python.exe
 if exist .venv\.installed goto have_libs
 echo Устанавливаю библиотеки. Нужен интернет...
-%VPY% -m pip install -r requirements.txt
+%VPY% -m pip install -r requirements.txt >> "%SITELOG%" 2>&1
 if errorlevel 1 goto fail
 echo ok> .venv\.installed
 :have_libs
@@ -39,7 +41,9 @@ set MDBVER=10.11.10
 if exist "%MDB%\bin\mysqld.exe" goto mdb_ready
 if exist "%MDB%" rmdir /s /q "%MDB%" >> "%LOG%" 2>&1
 if exist mariadb_tmp rmdir /s /q mariadb_tmp >> "%LOG%" 2>&1
+set RETRY=0
 if exist mariadb.zip goto mdb_unpack
+:mdb_download
 echo Скачиваю MariaDB, около 100 мегабайт...
 echo Шаг: скачивание через curl>> "%LOG%"
 curl.exe -sS -L -f -o mariadb.zip "https://archive.mariadb.org/mariadb-%MDBVER%/winx64-packages/mariadb-%MDBVER%-winx64.zip" >> "%LOG%" 2>&1
@@ -51,8 +55,18 @@ if errorlevel 1 goto mdb_failed
 :mdb_unpack
 echo Распаковываю...
 echo Шаг: распаковка>> "%LOG%"
-powershell -NoProfile -Command "$ProgressPreference='SilentlyContinue'; try { Expand-Archive -Force -Path 'mariadb.zip' -DestinationPath 'mariadb_tmp' } catch { Write-Output $_.Exception.Message; exit 1 }" >> "%LOG%" 2>&1
-if errorlevel 1 goto mdb_failed
+%VPY% -c "import zipfile; zipfile.ZipFile('mariadb.zip').extractall('mariadb_tmp')" >> "%LOG%" 2>&1
+if not errorlevel 1 goto mdb_copy
+echo Файл mariadb.zip не является архивом. Его размер и начало:>> "%LOG%"
+for %%F in (mariadb.zip) do echo %%~zF байт>> "%LOG%"
+%VPY% -c "print(open('mariadb.zip','rb').read(200))" >> "%LOG%" 2>&1
+del mariadb.zip >> "%LOG%" 2>&1
+if exist mariadb_tmp rmdir /s /q mariadb_tmp >> "%LOG%" 2>&1
+if "%RETRY%"=="1" goto mdb_failed
+set RETRY=1
+echo Скачиваю файл заново>> "%LOG%"
+goto mdb_download
+:mdb_copy
 echo Шаг: копирование папки>> "%LOG%"
 robocopy "mariadb_tmp\mariadb-%MDBVER%-winx64" "%MDB%" /E /R:5 /W:3 /NFL /NDL /NJH /NJS >> "%LOG%" 2>&1
 if errorlevel 8 goto mdb_failed
@@ -103,7 +117,7 @@ echo DATABASE_URL=sqlite:///bugtracker.db
 
 rem ---------- 4. Заполнение базы и запуск сайта ----------
 :run_app
-%VPY% seed.py
+%VPY% seed.py >> "%SITELOG%" 2>&1
 if errorlevel 1 goto fail
 echo.
 echo Сайт запущен: http://127.0.0.1:5000/login
@@ -124,12 +138,14 @@ echo http://%IPX%:5000/login>> ADDRESS.txt
 goto :eof
 :after_ip
 start "" /B powershell -NoProfile -Command "Start-Sleep 4; Start-Process 'http://127.0.0.1:5000/login'"
-%VPY% app.py
+%VPY% app.py >> "%SITELOG%" 2>&1
+start "" notepad "%SITELOG%"
 pause
 exit /b 0
 
 :fail
 echo.
-echo Произошла ошибка. Скопируйте сообщения выше и отправьте их мне.
+echo Произошла ошибка. Открываю журнал site_log.txt.
+start "" notepad "%SITELOG%"
 pause
 exit /b 1
