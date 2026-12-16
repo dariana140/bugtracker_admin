@@ -30,8 +30,21 @@ echo Адрес репозитория: %URL%>> "%LOG%"
 %GIT% remote remove origin >nul 2>&1
 %GIT% remote add origin %URL% >> "%LOG%" 2>&1
 echo Отправляю на GitHub. Если откроется окно браузера, войдите в свой аккаунт GitHub и разрешите доступ.
-%GIT% push -u origin main >> "%LOG%" 2>&1
+set GIT_TERMINAL_PROMPT=0
+echo Попытка 1: вход через менеджер учётных данных>> "%LOG%"
+%GIT% -c credential.helper= -c credential.helper=manager push -u origin main >> "%LOG%" 2>&1
+if not errorlevel 1 goto push_ok
+echo Попытка 2: старое имя менеджера>> "%LOG%"
+%GIT% -c credential.helper= -c credential.helper=manager-core push -u origin main >> "%LOG%" 2>&1
+if not errorlevel 1 goto push_ok
+if not exist github_token.txt goto push_failed
+set TOKEN=
+set /p TOKEN=<github_token.txt
+if not defined TOKEN goto push_failed
+echo Попытка 3: токен из файла github_token.txt>> "%LOG%"
+%GIT% push -u https://dariana140:%TOKEN%@github.com/dariana140/bugtracker_admin.git main >> "%LOG%" 2>&1
 if errorlevel 1 goto push_failed
+:push_ok
 set WEB=%URL:.git=%
 echo ГОТОВО. Проект загружен: %WEB%>> "%LOG%"
 goto done
