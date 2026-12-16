@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Ошибка 403{% endblock %}
+{% block content %}
+<h1>Доступ запрещён</h1>
+<p>У вашей учётной записи нет прав администратора для этого раздела.</p>
+<p><a href="{{ url_for('admin.dashboard') }}">Вернуться в панель</a></p>
+{% endblock %}

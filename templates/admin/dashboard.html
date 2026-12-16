@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Главная{% endblock %}
+{% block content %}
+<h1>Панель администратора</h1>
+
+<h2>Общая статистика</h2>
+<ul class="cards">
+  {% for name, n in totals %}<li><strong>{{ n }}</strong> {{ name }}</li>{% endfor %}
+</ul>
+
+<h2>Ошибки по статусам</h2>
+<ul class="cards">
+  {% for name, n in stats %}<li><strong>{{ n }}</strong> {{ name }}</li>{% endfor %}
+</ul>
+
+<h2>Последние действия</h2>
+{% if recent %}
+<table>
+  <caption>Пять последних записей журнала</caption>
+  <thead><tr><th scope="col">Время</th><th scope="col">Кто</th><th scope="col">Действие</th><th scope="col">Раздел</th><th scope="col">Подробности</th></tr></thead>
+  <tbody>
+  {% for r in recent %}
+    <tr><td>{{ val(r, 'created_at') }}</td><td>{{ val(r, 'user.login') }}</td><td>{{ r.action }}</td><td>{{ r.entity }}</td><td>{{ r.details }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p>Действий пока нет.</p>{% endif %}
+<p><a href="{{ url_for('admin.items', ent='log') }}">Весь журнал действий</a></p>
+{% endblock %}

@@ -1,0 +1,12 @@
+.venv/
+mariadb/
+mariadb_tmp/
+mariadb.zip
+instance/
+logs/*.log
+.env
+__pycache__/
+ADDRESS.txt
+ip.tmp
+start_log.txt
+publish_log.txt

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ cfg.one }}{% endblock %}
+{% block content %}
+<h1>{{ 'Изменить' if item else 'Добавить' }}: {{ cfg.one|lower }}</h1>
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  {% for field in form if field.type != 'CSRFTokenField' %}
+  {% set kw = {'aria-describedby': field.id ~ '-err', 'aria-invalid': 'true'} if field.errors else {} %}
+  <div class="field">
+    {% if field.type == 'BooleanField' %}
+      {{ field(**kw) }} {{ field.label }}
+    {% else %}
+      {{ field.label }}{% if field.flags.required %}<span class="sr"> (обязательное поле)</span>{% endif %}
+      {{ field(**kw) }}
+    {% endif %}
+    {% if field.description %}<small>{{ field.description }}</small>{% endif %}
+    {% if field.errors %}<p class="error" id="{{ field.id }}-err">{{ field.errors|join(' ') }}</p>{% endif %}
+  </div>
+  {% endfor %}
+  <button type="submit">Сохранить</button>
+  <a href="{{ url_for('admin.items', ent=ent) }}">Отмена</a>
+</form>
+{% endblock %}

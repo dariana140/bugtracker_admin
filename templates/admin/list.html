@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ cfg.title }}{% endblock %}
+{% block content %}
+<h1>{{ cfg.title }}</h1>
+
+<form method="get" role="search" aria-label="Поиск и фильтр" class="filters">
+  <div class="field">
+    <label for="q">Поиск</label>
+    <input id="q" name="q" type="search" value="{{ q }}">
+  </div>
+  {% if cfg.flt %}
+  <div class="field">
+    <label for="f">{{ cfg.flt.label }}</label>
+    <select id="f" name="f">
+      <option value="">Все</option>
+      {% for v in cfg.flt.choices %}<option value="{{ v }}"{% if v == f %} selected{% endif %}>{{ v }}</option>{% endfor %}
+    </select>
+  </div>
+  {% endif %}
+  <button type="submit">Найти</button>
+  <a href="{{ url_for('admin.items', ent=ent) }}">Сбросить</a>
+</form>
+
+{% if not cfg.readonly %}
+<p><a class="btn" href="{{ url_for('admin.item_new', ent=ent) }}">Добавить: {{ cfg.one|lower }}</a></p>
+{% endif %}
+
+<p>Найдено записей: {{ pagination.total }}</p>
+<div class="table-wrap">
+<table>
+  <caption>{{ cfg.title }}, страница {{ pagination.page }} из {{ pagination.pages or 1 }}</caption>
+  <thead>
+    <tr>
+      {% for label, path in cfg.cols %}<th scope="col">{{ label }}</th>{% endfor %}
+      {% if not cfg.readonly %}<th scope="col">Действия</th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+  {% for it in pagination.items %}
+    <tr>
+      {% for label, path in cfg.cols %}<td>{{ val(it, path) }}</td>{% endfor %}
+      {% if not cfg.readonly %}
+      <td>
+        <a href="{{ url_for('admin.item_edit', ent=ent, item_id=it.id) }}">Изменить<span class="sr"> запись {{ it.id }}</span></a>
+        <a href="{{ url_for('admin.item_delete', ent=ent, item_id=it.id) }}">Удалить<span class="sr"> запись {{ it.id }}</span></a>
+      </td>
+      {% endif %}
+    </tr>
+  {% else %}
+    <tr><td colspan="{{ cfg.cols|length + 1 }}">Ничего не найдено.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<nav aria-label="Страницы" class="pager">
+  {% if pagination.has_prev %}<a href="{{ url_for('admin.items', ent=ent, page=pagination.prev_num, q=q, f=f) }}">Назад</a>{% endif %}
+  <span>Страница {{ pagination.page }} из {{ pagination.pages or 1 }}</span>
+  {% if pagination.has_next %}<a href="{{ url_for('admin.items', ent=ent, page=pagination.next_num, q=q, f=f) }}">Вперёд</a>{% endif %}
+</nav>
+{% endblock %}

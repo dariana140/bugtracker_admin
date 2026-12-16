@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Удаление{% endblock %}
+{% block content %}
+<h1>Удалить запись?</h1>
+<p>{{ cfg.one }} № {{ item.id }}: «{{ name }}». Действие нельзя отменить.</p>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="danger">Да, удалить</button>
+  <a href="{{ url_for('admin.items', ent=ent) }}">Отмена</a>
+</form>
+{% endblock %}
